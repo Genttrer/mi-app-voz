@@ -468,4 +468,251 @@
 
     setInterval(() => {
       if (!$("sessionScreen").classList.contains("active") || state.mood === "laugh") return;
-  
+      state.blinking = true;
+      renderCharacter();
+      setTimeout(() => {
+        state.blinking = false;
+        renderCharacter();
+      }, 150);
+    }, 3400);
+
+    function bindGroup(containerId, key, attr) {
+      $(containerId).addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        $(containerId).querySelectorAll("button").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        state[key] = key === "seconds" ? Number(btn.dataset[attr]) : btn.dataset[attr];
+        if (key === "scenario") {
+          $("customBox").classList.toggle("open", state.scenario === "Personalizado");
+        }
+      });
+    }
+
+    bindGroup("scenarios", "scenario", "scenario");
+    bindGroup("attitudes", "attitude", "attitude");
+    bindGroup("durations", "seconds", "seconds");
+    bindGroup("avatars", "avatar", "avatar");
+
+    function updateScoreUI() {
+      const clamped = Math.max(0, Math.min(10, Number(state.score.toFixed(1))));
+      state.score = clamped;
+      const el = $("liveScore");
+      el.textContent = `${clamped.toFixed(1)} / 10`;
+      el.classList.toggle("low", clamped < 5);
+      el.classList.toggle("high", clamped >= 7);
+    }
+
+    function getScoreEmojiAndLabel(score) {
+      if (score < 5) return { emoji: "😡", label: "Hay que cuidar el tono" };
+      if (score < 7) return { emoji: "😐", label: "Cumple, con margen" };
+      if (score < 9.5) return { emoji: "😊", label: "Muy buena conversación" };
+      return { emoji: "🤩", label: "Conversación impecable" };
+    }
+
+    function buildSystemPrompt() {
+      const esc = state.scenario === "Personalizado"
+        ? ($("customScenario").value.trim() || "Conversación libre")
+        : state.scenario;
+      return `Eres ${state.avatar} en un roleplay de "${esc}". Actitud: ${state.attitude}. Responde en español, natural, breve (1-2 frases), pensado para voz alta. Ten humor humano cuando encaje.`;
+    }
+
+    function speak(text) {
+      if (!state.voiceEnabled || !("speechSynthesis" in window) || !text) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "es-ES";
+      u.onstart = () => {
+        state.speaking = true;
+        renderCharacter();
+      };
+      u.onend = u.onerror = () => {
+        state.speaking = false;
+        renderCharacter();
+        if (!state.ending) $("turnBadge").textContent = "Tu turno";
+      };
+      $("turnBadge").textContent = "Hablando...";
+      speechSynthesis.speak(u);
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    async function callChat(message, isOpening = false) {
+      if (state.ending) return;
+      $("turnBadge").textContent = "Pensando...";
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: isOpening ? "Inicia la escena con tu primera frase breve." : message,
+            history: state.history,
+            systemPrompt: buildSystemPrompt(),
+            currentScore: state.score,
+            strikes: state.strikes,
+            mode: "chat"
+          })
+        });
+        const raw = await res.text();
+        let data = {};
+        try { data = raw ? JSON.parse(raw) : {}; } catch { data = { error: raw }; }
+
+        const reply = data.reply || data.error || "Sin respuesta";
+        if (!isOpening) state.history.push({ role: "user", content: message });
+        state.history.push({ role: "assistant", content: reply });
+
+        if (!isOpening) {
+          const delta = Number(data.scoreDelta || 0);
+          state.score += delta;
+          if (data.mood === "angry" || delta < 0) state.strikes += 1;
+          updateScoreUI();
+        }
+
+        state.mood = data.mood || "neutral";
+        renderCharacter();
+
+        $("promptText").textContent = reply;
+        $("turnBadge").textContent = data.hangup ? "Llamada cortada" : "Tu turno";
+        if (data.reply) speak(reply);
+
+        if (data.hangup) {
+          setTimeout(() => finishSession(true), 1200);
+        }
+      } catch (err) {
+        $("turnBadge").textContent = "Error";
+        $("hintText").textContent = err.message;
+      }
+    }
+
+    $("startBtn").onclick = () => {
+      state.history = [];
+      state.remaining = state.seconds;
+      state.score = 7.0;
+      state.strikes = 0;
+      state.mood = "neutral";
+      state.speaking = false;
+      state.listening = false;
+      state.ending = false;
+      state.appearance = generateAppearance();
+      updateScoreUI();
+
+      $("timer").textContent = formatTime(state.remaining);
+      const esc = state.scenario === "Personalizado"
+        ? ($("customScenario").value.trim() || "Personalizado")
+        : state.scenario;
+      $("sessionTitle").textContent = esc;
+      $("sessionMeta").textContent = `${state.attitude} · ${state.avatar}`;
+      $("promptText").textContent = "";
+      $("hintText").textContent = "Toca el micrófono o escribe";
+      renderCharacter();
+      showScreen("sessionScreen");
+
+      clearInterval(state.timerId);
+      state.timerId = setInterval(() => {
+        state.remaining -= 1;
+        $("timer").textContent = formatTime(Math.max(0, state.remaining));
+        if (state.remaining <= 0) finishSession(false);
+      }, 1000);
+
+      callChat("", true);
+    };
+
+    $("toggleKeyboardBtn").onclick = () => $("composer").classList.toggle("open");
+    $("muteBtn").onclick = () => {
+      state.voiceEnabled = !state.voiceEnabled;
+      $("muteBtn").textContent = state.voiceEnabled ? "🔊" : "🔇";
+      if (!state.voiceEnabled && "speechSynthesis" in window) speechSynthesis.cancel();
+    };
+
+    const sendUserTurn = (text) => {
+      const clean = text.trim();
+      if (!clean || state.ending) return;
+      $("textInput").value = "";
+      $("hintText").textContent = `Tú: "${clean}"`;
+      callChat(clean, false);
+    };
+
+    $("sendTextBtn").onclick = () => sendUserTurn($("textInput").value);
+    $("textInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendUserTurn($("textInput").value);
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const rec = new SpeechRecognition();
+      rec.lang = "es-ES";
+      $("micBtn").onclick = () => {
+        if ("speechSynthesis" in window) speechSynthesis.cancel();
+        state.listening = true;
+        renderCharacter();
+        $("micBtn").classList.add("active");
+        $("turnBadge").textContent = "Escuchando...";
+        rec.start();
+      };
+      rec.onresult = (e) => sendUserTurn(e.results[0][0].transcript);
+      rec.onerror = () => {
+        $("hintText").textContent = "Micrófono bloqueado o sin audio. Usa el teclado.";
+      };
+      rec.onend = () => {
+        state.listening = false;
+        renderCharacter();
+        $("micBtn").classList.remove("active");
+      };
+    } else {
+      $("micBtn").onclick = () => {
+        $("composer").classList.add("open");
+        $("hintText").textContent = "Este navegador no soporta voz. Escribe tu respuesta.";
+      };
+    }
+
+    async function finishSession(wasHungUp) {
+      if (state.ending) return;
+      state.ending = true;
+      clearInterval(state.timerId);
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+
+      $("feedbackTitle").textContent = wasHungUp ? "Te han colgado" : "Resultado de la sesión";
+      showScreen("feedbackScreen");
+      $("feedbackBox").textContent = "Analizando tu conversación...";
+
+      let finalScore = state.score;
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: wasHungUp
+              ? "La conversación se cortó por faltas de respeto. Dame un feedback breve (3 puntos: qué pasó, qué mejorar y cómo responder con firmeza) y una nota de 0 a 10."
+              : "Dame un feedback breve (3 puntos: qué hice bien, qué mejorar y una frase alternativa) y una nota de 0 a 10.",
+            history: state.history,
+            systemPrompt: "Eres un coach de comunicación directo y claro.",
+            currentScore: state.score,
+            strikes: state.strikes,
+            mode: "feedback"
+          })
+        });
+        const data = await res.json();
+        if (Number.isFinite(Number(data.score))) {
+          finalScore = Math.max(0, Math.min(10, (state.score + Number(data.score)) / 2));
+        }
+        $("feedbackBox").textContent = data.reply || data.error || "Sin feedback.";
+      } catch (err) {
+        $("feedbackBox").textContent = "No se pudo generar el feedback: " + err.message;
+      }
+
+      const rounded = Number(finalScore.toFixed(1));
+      const meta = getScoreEmojiAndLabel(rounded);
+      $("finalScoreText").textContent = `${rounded.toFixed(1)} / 10`;
+      $("finalScoreLabel").textContent = meta.label;
+      $("finalEmoji").textContent = meta.emoji;
+    }
+
+    $("endBtn").onclick = () => finishSession(false);
+    $("backMenuBtn").onclick = () => showScreen("menuScreen");
+  </script>
+</body>
+</html>
