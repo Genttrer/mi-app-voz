@@ -15,6 +15,7 @@
       --accent: #3b82f6;
       --accent-2: #8b5cf6;
       --ok: #22c55e;
+      --danger: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
@@ -104,40 +105,50 @@
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
     .session-meta { font-size: .82rem; color: var(--muted); }
-    .timer {
+    .top-right { display: flex; align-items: center; gap: 8px; }
+    .score-pill, .timer {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 999px; padding: 6px 12px; font-variant-numeric: tabular-nums; font-size: .9rem;
+      border-radius: 999px; padding: 6px 12px; font-variant-numeric: tabular-nums; font-size: .88rem;
     }
+    .score-pill.low { border-color: var(--danger); color: #fca5a5; }
+    .score-pill.high { border-color: var(--ok); color: #86efac; }
+
     .stage {
       flex: 1;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 16px; text-align: center; padding: 8px 0;
+      gap: 14px; text-align: center; padding: 4px 0;
     }
-    .avatar-ring {
-      width: 184px; height: 184px; border-radius: 999px;
-      padding: 6px;
-      background: radial-gradient(circle, rgba(59,130,246,.35), rgba(139,92,246,.15));
-      border: 2px solid rgba(96,165,250,.5);
+    .character-frame {
+      width: 210px; height: 210px; border-radius: 28px;
+      background: radial-gradient(circle at 50% 25%, rgba(59,130,246,.22), rgba(15,22,36,.95) 72%);
+      border: 2px solid rgba(96,165,250,.35);
       display: flex; align-items: center; justify-content: center;
-      transition: transform .2s ease, box-shadow .2s ease;
+      overflow: hidden;
+      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
     }
-    .avatar-ring.speaking { transform: scale(1.05); box-shadow: 0 0 36px rgba(59,130,246,.65); }
-    .avatar-ring.listening { border-color: var(--ok); box-shadow: 0 0 36px rgba(34,197,94,.5); }
-    .avatar-face {
-      width: 100%; height: 100%; border-radius: 999px;
-      background: #1b2840;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-      position: relative;
+    .character-frame.listening { border-color: var(--ok); box-shadow: 0 0 28px rgba(34,197,94,.35); }
+    .character-frame.angry { border-color: var(--danger); box-shadow: 0 0 28px rgba(239,68,68,.35); }
+    .character-frame.laugh { transform: scale(1.03); box-shadow: 0 0 32px rgba(250,204,21,.28); }
+    .character-frame svg { width: 100%; height: 100%; }
+
+    .char-body { transition: transform .2s ease; transform-origin: center bottom; }
+    .character-frame.speaking .char-body { animation: bob .32s ease-in-out infinite alternate; }
+    .character-frame.laugh .char-body { animation: laughBounce .26s ease-in-out infinite alternate; }
+    .character-frame.confused .char-head { transform: rotate(-6deg); transform-origin: 105px 98px; }
+    .character-frame.angry .char-head { transform: translateY(3px); }
+    .char-head { transition: transform .2s ease; }
+
+    @keyframes bob {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-4px); }
     }
-    .eyes { display: flex; gap: 28px; }
-    .eye { width: 14px; height: 14px; border-radius: 999px; background: #f8fafc; }
-    .mouth {
-      width: 34px; height: 8px; border-radius: 999px; background: #fca5a5;
-      transition: height .12s ease, width .12s ease;
+    @keyframes laughBounce {
+      from { transform: translateY(0px) rotate(-1.5deg); }
+      to { transform: translateY(-7px) rotate(1.5deg); }
     }
-    .avatar-ring.speaking .mouth { height: 22px; width: 28px; }
-    .badge { font-size: .82rem; color: #93c5fd; font-weight: 600; }
-    .prompt-text { font-size: 1.32rem; line-height: 1.35; font-weight: 600; max-width: 96%; }
+
+    .badge { font-size: .84rem; color: #93c5fd; font-weight: 600; }
+    .prompt-text { font-size: 1.25rem; line-height: 1.35; font-weight: 600; max-width: 96%; }
     .hint { font-size: .84rem; color: var(--muted); min-height: 20px; }
 
     .composer { display: none; gap: 8px; width: 100%; }
@@ -157,11 +168,20 @@
       color: #fff; font-size: 1.7rem; cursor: pointer;
       box-shadow: 0 10px 28px rgba(59,130,246,.4);
     }
-    .mic-btn.active { background: #ef4444; }
+    .mic-btn.active { background: var(--danger); }
     .end-btn {
       width: 100%; background: var(--surface); border: 1px solid var(--border);
       color: var(--text); border-radius: 14px; padding: 13px; font-weight: 600; cursor: pointer;
     }
+
+    .score-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .score-big { font-size: 2.3rem; font-weight: 800; line-height: 1; }
+    .score-sub { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+    .score-emoji { font-size: 3rem; line-height: 1; }
     .feedback-box {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 16px; padding: 16px; line-height: 1.5; white-space: pre-wrap;
@@ -212,10 +232,10 @@
       </div>
 
       <div>
-        <div class="label">Avatar</div>
+        <div class="label">Personaje</div>
         <div class="grid-2" id="avatars">
-          <button class="pill selected" data-avatar="Ella"><strong>👩 Ella</strong></button>
-          <button class="pill" data-avatar="Él"><strong>👨 Él</strong></button>
+          <button class="pill selected" data-avatar="Ella"><strong>Ella</strong></button>
+          <button class="pill" data-avatar="Él"><strong>Él</strong></button>
         </div>
       </div>
 
@@ -228,15 +248,15 @@
           <strong id="sessionTitle">Entrevista de trabajo</strong>
           <div class="session-meta" id="sessionMeta">Realista · Ella</div>
         </div>
-        <div class="timer" id="timer">03:00</div>
+        <div class="top-right">
+          <div class="score-pill" id="liveScore">7.0 / 10</div>
+          <div class="timer" id="timer">03:00</div>
+        </div>
       </div>
 
       <div class="stage">
-        <div class="avatar-ring" id="avatarRing">
-          <div class="avatar-face">
-            <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
-            <div class="mouth"></div>
-          </div>
+        <div class="character-frame" id="characterFrame">
+          <svg id="characterSvg" viewBox="0 0 210 210" aria-hidden="true"></svg>
         </div>
         <div class="badge" id="turnBadge">Pensando...</div>
         <div class="prompt-text" id="promptText"></div>
@@ -254,11 +274,18 @@
         <button id="muteBtn" class="icon-btn" title="Voz">🔊</button>
       </div>
 
-      <button id="endBtn" class="end-btn">Terminar y ver feedback</button>
+      <button id="endBtn" class="end-btn">Terminar y ver nota</button>
     </section>
 
     <section id="feedbackScreen" class="screen">
-      <h1>Feedback de la sesión</h1>
+      <h1 id="feedbackTitle">Resultado de la sesión</h1>
+      <div class="score-card">
+        <div>
+          <div class="score-big" id="finalScoreText">7.0 / 10</div>
+          <div class="score-sub" id="finalScoreLabel">Buena conversación</div>
+        </div>
+        <div class="score-emoji" id="finalEmoji">😊</div>
+      </div>
       <div class="feedback-box" id="feedbackBox">Generando resumen...</div>
       <button id="backMenuBtn" class="cta">Volver al menú</button>
     </section>
@@ -266,6 +293,9 @@
 
   <script>
     const API_URL = "https://mi-app-voz.vercel.app/api/chat";
+    const SKIN_TONES = ["#f4c7a1", "#e6b08a", "#c6865c", "#8d5524", "#5c381c"];
+    const HAIR_COLORS = ["#1f2937", "#4b2c20", "#7c4a2d", "#b4834b", "#334155"];
+
     const state = {
       scenario: "Romper el hielo",
       attitude: "Realista",
@@ -274,7 +304,14 @@
       voiceEnabled: true,
       history: [],
       timerId: null,
-      remaining: 180
+      remaining: 180,
+      score: 7.0,
+      strikes: 0,
+      mood: "neutral",
+      speaking: false,
+      blinking: false,
+      ending: false,
+      appearance: null
     };
 
     const $ = (id) => document.getElementById(id);
@@ -283,166 +320,151 @@
       $(id).classList.add("active");
     };
 
-    function bindGroup(containerId, key, attr) {
-      $(containerId).addEventListener("click", (e) => {
-        const btn = e.target.closest("button");
-        if (!btn) return;
-        $(containerId).querySelectorAll("button").forEach(b => b.classList.remove("selected"));
-        btn.classList.add("selected");
-        state[key] = key === "seconds" ? Number(btn.dataset[attr]) : btn.dataset[attr];
-        if (key === "scenario") {
-          $("customBox").classList.toggle("open", state.scenario === "Personalizado");
-        }
-      });
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
     }
 
-    bindGroup("scenarios", "scenario", "scenario");
-    bindGroup("attitudes", "attitude", "attitude");
-    bindGroup("durations", "seconds", "seconds");
-    bindGroup("avatars", "avatar", "avatar");
-
-    function buildSystemPrompt() {
-      const esc = state.scenario === "Personalizado"
-        ? ($("customScenario").value.trim() || "Conversación libre")
-        : state.scenario;
-      return `Eres ${state.avatar} en un roleplay de "${esc}". Actitud: ${state.attitude}. Responde en español, natural, breve (1-2 frases), pensado para voz alta.`;
-    }
-
-    function speak(text) {
-      if (!state.voiceEnabled || !("speechSynthesis" in window) || !text) return;
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "es-ES";
-      u.onstart = () => $("avatarRing").classList.add("speaking");
-      u.onend = u.onerror = () => {
-        $("avatarRing").classList.remove("speaking");
-        $("turnBadge").textContent = "Tu turno";
+    function generateAppearance() {
+      return {
+        skin: pick(SKIN_TONES),
+        hair: pick(HAIR_COLORS),
+        hairStyle: Math.floor(Math.random() * 3),
+        glasses: Math.random() < 0.35
       };
-      $("turnBadge").textContent = "Hablando...";
-      speechSynthesis.speak(u);
     }
 
-    function formatTime(sec) {
-      const m = String(Math.floor(sec / 60)).padStart(2, "0");
-      const s = String(sec % 60).padStart(2, "0");
-      return `${m}:${s}`;
-    }
-
-    async function callChat(message, isOpening = false) {
-      $("turnBadge").textContent = "Pensando...";
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            message: isOpening ? "Inicia la escena con tu primera frase breve." : message,
-            history: state.history,
-            systemPrompt: buildSystemPrompt()
-          })
-        });
-        const raw = await res.text();
-        let data = {};
-        try { data = raw ? JSON.parse(raw) : {}; } catch { data = { error: raw }; }
-        const reply = data.reply || data.error || "Sin respuesta";
-        if (!isOpening) state.history.push({ role: "user", content: message });
-        state.history.push({ role: "assistant", content: reply });
-        $("promptText").textContent = reply;
-        $("turnBadge").textContent = "Tu turno";
-        if (data.reply) speak(reply);
-      } catch (err) {
-        $("turnBadge").textContent = "Error";
-        $("hintText").textContent = err.message;
+    function getOutfit(scenario) {
+      switch (scenario) {
+        case "Entrevista de trabajo":
+          return { jacket: "#1e293b", shirt: "#f8fafc", accent: "#3b82f6", tie: true, hoodie: false };
+        case "Post-partido":
+          return { jacket: "#0f766e", shirt: "#ccfbf1", accent: "#14b8a6", tie: false, hoodie: true };
+        case "Situación incómoda":
+          return { jacket: "#312e81", shirt: "#e0e7ff", accent: "#818cf8", tie: false, hoodie: false };
+        case "Personalizado":
+          return { jacket: "#334155", shirt: "#e2e8f0", accent: "#60a5fa", tie: false, hoodie: false };
+        default:
+          return { jacket: "#475569", shirt: "#f1f5f9", accent: "#f59e0b", tie: false, hoodie: false };
       }
     }
 
-    $("startBtn").onclick = () => {
-      state.history = [];
-      state.remaining = state.seconds;
-      $("timer").textContent = formatTime(state.remaining);
-      const esc = state.scenario === "Personalizado"
-        ? ($("customScenario").value.trim() || "Personalizado")
-        : state.scenario;
-      $("sessionTitle").textContent = esc;
-      $("sessionMeta").textContent = `${state.attitude} · ${state.avatar}`;
-      $("promptText").textContent = "";
-      $("hintText").textContent = "Toca el micrófono o escribe";
-      showScreen("sessionScreen");
+    function renderCharacter() {
+      const app = state.appearance || generateAppearance();
+      const outfit = getOutfit(state.scenario);
+      const isFemale = state.avatar === "Ella";
+      const mood = state.mood;
 
-      clearInterval(state.timerId);
-      state.timerId = setInterval(() => {
-        state.remaining -= 1;
-        $("timer").textContent = formatTime(Math.max(0, state.remaining));
-        if (state.remaining <= 0) $("endBtn").click();
-      }, 1000);
+      const frame = $("characterFrame");
+      frame.classList.toggle("speaking", state.speaking);
+      frame.classList.toggle("listening", state.listening);
+      frame.classList.toggle("angry", mood === "angry");
+      frame.classList.toggle("laugh", mood === "laugh");
+      frame.classList.toggle("confused", mood === "confused");
 
-      callChat("", true);
-    };
+      let backHair = "";
+      if (isFemale) {
+        backHair = app.hairStyle === 0
+          ? `<path d="M58 84 Q55 152 72 162 L138 162 Q155 152 152 84 Z" fill="${app.hair}"/>`
+          : `<path d="M62 84 Q60 128 74 134 L136 134 Q150 128 148 84 Z" fill="${app.hair}"/>`;
+      }
 
-    $("toggleKeyboardBtn").onclick = () => $("composer").classList.toggle("open");
-    $("muteBtn").onclick = () => {
-      state.voiceEnabled = !state.voiceEnabled;
-      $("muteBtn").textContent = state.voiceEnabled ? "🔊" : "🔇";
-      if (!state.voiceEnabled && "speechSynthesis" in window) speechSynthesis.cancel();
-    };
+      let frontHair = "";
+      if (isFemale) {
+        frontHair = `<path d="M64 82 Q105 34 146 82 Q128 68 105 72 Q82 68 64 82 Z" fill="${app.hair}"/>`;
+      } else if (app.hairStyle === 0) {
+        frontHair = `<path d="M66 84 Q105 36 144 84 Q130 62 105 64 Q80 62 66 84 Z" fill="${app.hair}"/>`;
+      } else if (app.hairStyle === 1) {
+        frontHair = `<path d="M66 86 Q76 48 112 52 Q142 54 144 86 Q120 68 66 86 Z" fill="${app.hair}"/>`;
+      } else {
+        frontHair = `<path d="M68 82 Q105 46 142 82 Z" fill="${app.hair}"/>`;
+      }
 
-    const sendUserTurn = (text) => {
-      const clean = text.trim();
-      if (!clean) return;
-      $("textInput").value = "";
-      $("hintText").textContent = `Tú: "${clean}"`;
-      callChat(clean, false);
-    };
+      let brows = `<path d="M78 86 Q88 82 97 86" stroke="#1e293b" stroke-width="4" fill="none" stroke-linecap="round"/>
+                   <path d="M113 86 Q122 82 132 86" stroke="#1e293b" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+      if (mood === "angry") {
+        brows = `<path d="M76 80 L98 90" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round"/>
+                 <path d="M134 80 L112 90" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round"/>`;
+      } else if (mood === "confused") {
+        brows = `<path d="M78 88 Q88 85 97 88" stroke="#1e293b" stroke-width="4" fill="none" stroke-linecap="round"/>
+                 <path d="M113 76 Q123 71 133 78" stroke="#1e293b" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+      } else if (mood === "laugh") {
+        brows = `<path d="M78 80 Q88 74 97 80" stroke="#1e293b" stroke-width="4" fill="none" stroke-linecap="round"/>
+                 <path d="M113 80 Q122 74 132 80" stroke="#1e293b" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+      }
 
-    $("sendTextBtn").onclick = () => sendUserTurn($("textInput").value);
-    $("textInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") sendUserTurn($("textInput").value);
-    });
+      let eyes = "";
+      if (mood === "laugh") {
+        eyes = `<path d="M79 98 Q87 89 95 98" stroke="#0f172a" stroke-width="4" fill="none" stroke-linecap="round"/>
+                <path d="M115 98 Q123 89 131 98" stroke="#0f172a" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+      } else if (state.blinking) {
+        eyes = `<line x1="79" y1="98" x2="95" y2="98" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+                <line x1="115" y1="98" x2="131" y2="98" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>`;
+      } else {
+        eyes = `<circle cx="87" cy="98" r="6" fill="#0f172a"/>
+                <circle cx="89" cy="96" r="2" fill="#fff"/>
+                <circle cx="123" cy="98" r="6" fill="#0f172a"/>
+                <circle cx="125" cy="96" r="2" fill="#fff"/>`;
+      }
 
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const rec = new SpeechRecognition();
-      rec.lang = "es-ES";
-      $("micBtn").onclick = () => {
-        if ("speechSynthesis" in window) speechSynthesis.cancel();
-        $("avatarRing").classList.add("listening");
-        $("micBtn").classList.add("active");
-        $("turnBadge").textContent = "Escuchando...";
-        rec.start();
-      };
-      rec.onresult = (e) => sendUserTurn(e.results[0][0].transcript);
-      rec.onerror = () => {
-        $("hintText").textContent = "Micrófono bloqueado o sin audio. Usa el teclado.";
-      };
-      rec.onend = () => {
-        $("avatarRing").classList.remove("listening");
-        $("micBtn").classList.remove("active");
-      };
+      let mouth = `<path d="M92 124 Q105 128 118 124" stroke="#7f1d1d" stroke-width="3.8" fill="none" stroke-linecap="round"/>`;
+      if (mood === "smile") {
+        mouth = `<path d="M89 122 Q105 135 121 122" stroke="#7f1d1d" stroke-width="3.8" fill="none" stroke-linecap="round"/>`;
+      } else if (mood === "laugh") {
+        mouth = `<path d="M86 119 Q105 148 124 119 Z" fill="#7f1d1d"/>
+                 <path d="M91 121 Q105 126 119 121" fill="#fff"/>`;
+      } else if (mood === "angry") {
+        mouth = `<path d="M90 128 Q105 117 120 128" stroke="#7f1d1d" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+      } else if (mood === "confused") {
+        mouth = `<path d="M92 126 Q102 120 116 127" stroke="#7f1d1d" stroke-width="3.8" fill="none" stroke-linecap="round"/>`;
+      }
+      if (state.speaking && mood !== "laugh") {
+        mouth = `<ellipse cx="105" cy="126" rx="10" ry="8" fill="#7f1d1d"/>`;
+      }
+
+      const glasses = app.glasses
+        ? `<rect x="74" y="88" width="26" height="18" rx="5" fill="none" stroke="#cbd5e1" stroke-width="2.6"/>
+           <rect x="110" y="88" width="26" height="18" rx="5" fill="none" stroke="#cbd5e1" stroke-width="2.6"/>
+           <line x1="100" y1="97" x2="110" y2="97" stroke="#cbd5e1" stroke-width="2.6"/>`
+        : "";
+
+      const angerMark = mood === "angry"
+        ? `<path d="M148 56 L158 66 M158 56 L148 66" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>`
+        : "";
+
+      const blushColor = mood === "angry" ? "rgba(239,68,68,.35)" : "rgba(244,114,182,.25)";
+      const tie = outfit.tie
+        ? `<polygon points="105,162 99,176 105,204 111,176" fill="${outfit.accent}"/>`
+        : "";
+      const hood = outfit.hoodie
+        ? `<path d="M54 166 Q105 144 156 166" fill="none" stroke="${outfit.accent}" stroke-width="5" stroke-linecap="round"/>`
+        : "";
+
+      $("characterSvg").innerHTML = `
+        <g class="char-body">
+          ${backHair}
+          <rect x="92" y="138" width="26" height="26" rx="8" fill="${app.skin}"/>
+          <path d="M36 210 Q44 160 105 156 Q166 160 174 210 Z" fill="${outfit.jacket}"/>
+          <polygon points="88,158 105,196 122,158" fill="${outfit.shirt}"/>
+          ${tie}
+          ${hood}
+          <g class="char-head">
+            <ellipse cx="66" cy="100" rx="8" ry="13" fill="${app.skin}"/>
+            <ellipse cx="144" cy="100" rx="8" ry="13" fill="${app.skin}"/>
+            <rect x="68" y="54" width="74" height="92" rx="36" fill="${app.skin}"/>
+            <circle cx="84" cy="113" r="8" fill="${blushColor}"/>
+            <circle cx="126" cy="113" r="8" fill="${blushColor}"/>
+            ${eyes}
+            ${glasses}
+            ${brows}
+            <path d="M105 99 L101 113 L108 114" stroke="#9a3412" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+            ${mouth}
+            ${frontHair}
+            ${angerMark}
+          </g>
+        </g>
+      `;
     }
 
-    $("endBtn").onclick = async () => {
-      clearInterval(state.timerId);
-      if ("speechSynthesis" in window) speechSynthesis.cancel();
-      showScreen("feedbackScreen");
-      $("feedbackBox").textContent = "Analizando tu conversación...";
-
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            message: "Dame un feedback breve (3 puntos: qué hice bien, qué mejorar y una frase alternativa).",
-            history: state.history,
-            systemPrompt: "Eres un coach de comunicación directo y claro."
-          })
-        });
-        const data = await res.json();
-        $("feedbackBox").textContent = data.reply || data.error || "Sin feedback.";
-      } catch (err) {
-        $("feedbackBox").textContent = "No se pudo generar el feedback: " + err.message;
-      }
-    };
-
-    $("backMenuBtn").onclick = () => showScreen("menuScreen");
-  </script>
-</body>
-</html>
+    setInterval(() => {
+      if (!$("sessionScreen").classList.contains("active") || state.mood === "laugh") return;
+      state.blinking = tru
