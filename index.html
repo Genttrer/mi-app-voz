@@ -3,223 +3,446 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Mi App Voz</title>
+  <title>Habla</title>
   <style>
     :root {
-      --bg: #0f1115;
-      --panel: #171a21;
-      --user: #2563eb;
-      --bot: #222631;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --border: #2d3342;
+      --bg: #070b12;
+      --surface: #0f1624;
+      --surface-2: #151f32;
+      --border: #25334d;
+      --text: #f3f6fb;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-2: #8b5cf6;
+      --ok: #22c55e;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
+      min-height: 100dvh;
       font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at 50% 0%, #13223d 0%, var(--bg) 55%);
       color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 520px;
+      min-height: 100dvh;
+      padding: 18px 16px 28px;
       display: flex;
       flex-direction: column;
-      height: 100dvh;
+      gap: 16px;
     }
-    header {
-      padding: 12px 16px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+    .screen { display: none; flex-direction: column; gap: 16px; flex: 1; }
+    .screen.active { display: flex; }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .orb {
+      width: 44px; height: 44px; border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 24px rgba(59,130,246,.45);
     }
-    header h1 { margin: 0; font-size: 1rem; }
-    .controls { display: flex; gap: 8px; }
-    button {
-      background: var(--bot);
+    h1 { margin: 0; font-size: 1.45rem; }
+    .sub { margin: 2px 0 0; color: var(--muted); font-size: .92rem; }
+    .label { font-size: .78rem; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .card, .pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: .15s ease;
+    }
+    .card.selected, .pill.selected {
+      border-color: var(--accent);
+      background: var(--surface-2);
+      box-shadow: 0 0 0 1px rgba(59,130,246,.5);
+    }
+    .card-title { font-weight: 600; font-size: .98rem; margin-top: 6px; }
+    .card-desc { color: var(--muted); font-size: .82rem; margin-top: 3px; line-height: 1.3; }
+    .card.full { grid-column: 1 / -1; }
+
+    .pill { text-align: center; padding: 11px 8px; }
+    .pill strong { display: block; font-size: .92rem; }
+    .pill span { color: var(--muted); font-size: .76rem; }
+
+    input, textarea {
+      width: 100%;
+      background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.9rem;
+      border-radius: 14px;
+      padding: 12px;
+      font-family: inherit;
+      font-size: .95rem;
+    }
+    #customBox { display: none; margin-top: 8px; }
+    #customBox.open { display: block; }
+
+    .cta {
+      margin-top: auto;
+      width: 100%;
+      border: 0;
+      border-radius: 16px;
+      padding: 15px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
       cursor: pointer;
     }
-    button.primary { background: var(--user); border-color: var(--user); }
-    button.active { outline: 2px solid #60a5fa; }
-    #chat {
+
+    .session-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .session-meta { font-size: .82rem; color: var(--muted); }
+    .timer {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 12px; font-variant-numeric: tabular-nums; font-size: .9rem;
+    }
+    .stage {
       flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; text-align: center; padding: 8px 0;
     }
-    .msg {
-      max-width: 85%;
-      padding: 10px 14px;
-      border-radius: 14px;
-      line-height: 1.4;
-      white-space: pre-wrap;
+    .avatar-ring {
+      width: 184px; height: 184px; border-radius: 999px;
+      padding: 6px;
+      background: radial-gradient(circle, rgba(59,130,246,.35), rgba(139,92,246,.15));
+      border: 2px solid rgba(96,165,250,.5);
+      display: flex; align-items: center; justify-content: center;
+      transition: transform .2s ease, box-shadow .2s ease;
     }
-    .user { align-self: flex-end; background: var(--user); }
-    .bot { align-self: flex-start; background: var(--bot); border: 1px solid var(--border); }
-    #status {
-      padding: 0 16px 6px;
-      font-size: 0.85rem;
-      color: var(--muted);
-      min-height: 20px;
+    .avatar-ring.speaking { transform: scale(1.05); box-shadow: 0 0 36px rgba(59,130,246,.65); }
+    .avatar-ring.listening { border-color: var(--ok); box-shadow: 0 0 36px rgba(34,197,94,.5); }
+    .avatar-face {
+      width: 100%; height: 100%; border-radius: 999px;
+      background: #1b2840;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      position: relative;
     }
-    footer {
-      padding: 10px 12px;
-      background: var(--panel);
-      border-top: 1px solid var(--border);
-      display: flex;
-      gap: 8px;
-      align-items: flex-end;
+    .eyes { display: flex; gap: 28px; }
+    .eye { width: 14px; height: 14px; border-radius: 999px; background: #f8fafc; }
+    .mouth {
+      width: 34px; height: 8px; border-radius: 999px; background: #fca5a5;
+      transition: height .12s ease, width .12s ease;
     }
-    textarea {
-      flex: 1;
-      resize: none;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      font-family: inherit;
-      font-size: 1rem;
-      max-height: 120px;
+    .avatar-ring.speaking .mouth { height: 22px; width: 28px; }
+    .badge { font-size: .82rem; color: #93c5fd; font-weight: 600; }
+    .prompt-text { font-size: 1.32rem; line-height: 1.35; font-weight: 600; max-width: 96%; }
+    .hint { font-size: .84rem; color: var(--muted); min-height: 20px; }
+
+    .composer { display: none; gap: 8px; width: 100%; }
+    .composer.open { display: flex; }
+
+    .controls-row {
+      display: flex; align-items: center; justify-content: center; gap: 16px;
+    }
+    .icon-btn {
+      width: 52px; height: 52px; border-radius: 16px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      font-size: 1.2rem; cursor: pointer;
+    }
+    .mic-btn {
+      width: 82px; height: 82px; border-radius: 999px; border: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; font-size: 1.7rem; cursor: pointer;
+      box-shadow: 0 10px 28px rgba(59,130,246,.4);
+    }
+    .mic-btn.active { background: #ef4444; }
+    .end-btn {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); border-radius: 14px; padding: 13px; font-weight: 600; cursor: pointer;
+    }
+    .feedback-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; line-height: 1.5; white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Mi App Voz</h1>
-    <div class="controls">
-      <button id="voiceOutBtn" class="active" title="Leer respuestas">🔊</button>
-      <button id="clearBtn" title="Limpiar chat">🧹</button>
-    </div>
-  </header>
+  <div class="app">
+    <section id="menuScreen" class="screen active">
+      <div class="brand">
+        <div class="orb"></div>
+        <div>
+          <h1>Habla</h1>
+          <p class="sub">Conversaciones reales, respuestas cortas.</p>
+        </div>
+      </div>
 
-  <main id="chat"></main>
-  <div id="status"></div>
+      <div>
+        <div class="label">Escenario</div>
+        <div class="grid-2" id="scenarios">
+          <button class="card selected" data-scenario="Romper el hielo">☕<div class="card-title">Romper el hielo</div><div class="card-desc">Cafetería, ascensor, networking</div></button>
+          <button class="card" data-scenario="Entrevista de trabajo">💼<div class="card-title">Entrevista de trabajo</div><div class="card-desc">Con el puesto que quieras</div></button>
+          <button class="card" data-scenario="Post-partido">⚽<div class="card-title">Post-partido</div><div class="card-desc">Entrenador, prensa o compañeros</div></button>
+          <button class="card" data-scenario="Situación incómoda">⚠️<div class="card-title">Situación incómoda</div><div class="card-desc">Aumento, decir no, poner límites</div></button>
+          <button class="card full" data-scenario="Personalizado">✏️<div class="card-title">Personalizado</div><div class="card-desc">Describe tu propia situación</div></button>
+        </div>
+        <div id="customBox">
+          <input id="customScenario" placeholder="¿Qué situación quieres practicar? (una línea)" />
+        </div>
+      </div>
 
-  <footer>
-    <button id="micBtn" title="Hablar">🎙️</button>
-    <textarea id="msg" rows="2" placeholder="Escribe aquí..."></textarea>
-    <button id="send" class="primary">Enviar</button>
-  </footer>
+      <div>
+        <div class="label">Actitud de la IA</div>
+        <div class="grid-3" id="attitudes">
+          <button class="pill" data-attitude="Amigable"><strong>Amigable</strong><span>Receptivo</span></button>
+          <button class="pill selected" data-attitude="Realista"><strong>Realista</strong><span>Directo</span></button>
+          <button class="pill" data-attitude="Difícil"><strong>Difícil</strong><span>Esquivo</span></button>
+        </div>
+      </div>
+
+      <div>
+        <div class="label">Duración</div>
+        <div class="grid-3" id="durations">
+          <button class="pill" data-seconds="120"><strong>2 min</strong></button>
+          <button class="pill selected" data-seconds="180"><strong>3 min</strong></button>
+          <button class="pill" data-seconds="300"><strong>5 min</strong></button>
+        </div>
+      </div>
+
+      <div>
+        <div class="label">Avatar</div>
+        <div class="grid-2" id="avatars">
+          <button class="pill selected" data-avatar="Ella"><strong>👩 Ella</strong></button>
+          <button class="pill" data-avatar="Él"><strong>👨 Él</strong></button>
+        </div>
+      </div>
+
+      <button id="startBtn" class="cta">Empezar conversación</button>
+    </section>
+
+    <section id="sessionScreen" class="screen">
+      <div class="session-top">
+        <div>
+          <strong id="sessionTitle">Entrevista de trabajo</strong>
+          <div class="session-meta" id="sessionMeta">Realista · Ella</div>
+        </div>
+        <div class="timer" id="timer">03:00</div>
+      </div>
+
+      <div class="stage">
+        <div class="avatar-ring" id="avatarRing">
+          <div class="avatar-face">
+            <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+            <div class="mouth"></div>
+          </div>
+        </div>
+        <div class="badge" id="turnBadge">Pensando...</div>
+        <div class="prompt-text" id="promptText"></div>
+        <div class="hint" id="hintText">Toca para hablar</div>
+
+        <div class="composer" id="composer">
+          <input id="textInput" placeholder="Escribe tu respuesta..." />
+          <button id="sendTextBtn" class="icon-btn">➤</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button id="toggleKeyboardBtn" class="icon-btn" title="Teclado">⌨️</button>
+        <button id="micBtn" class="mic-btn" title="Hablar">🎙️</button>
+        <button id="muteBtn" class="icon-btn" title="Voz">🔊</button>
+      </div>
+
+      <button id="endBtn" class="end-btn">Terminar y ver feedback</button>
+    </section>
+
+    <section id="feedbackScreen" class="screen">
+      <h1>Feedback de la sesión</h1>
+      <div class="feedback-box" id="feedbackBox">Generando resumen...</div>
+      <button id="backMenuBtn" class="cta">Volver al menú</button>
+    </section>
+  </div>
 
   <script>
-    const CONFIG = {
-      API_URL: "https://mi-app-voz.vercel.app/api/chat",
-      SYSTEM_PROMPT: "Responde breve, directo y sin exceso de cortesía."
+    const API_URL = "https://mi-app-voz.vercel.app/api/chat";
+    const state = {
+      scenario: "Romper el hielo",
+      attitude: "Realista",
+      seconds: 180,
+      avatar: "Ella",
+      voiceEnabled: true,
+      history: [],
+      timerId: null,
+      remaining: 180
     };
 
-    const history = [];
-    const chatEl = document.getElementById("chat");
-    const statusEl = document.getElementById("status");
-    const inputEl = document.getElementById("msg");
-    const voiceOutBtn = document.getElementById("voiceOutBtn");
-    const micBtn = document.getElementById("micBtn");
+    const $ = (id) => document.getElementById(id);
+    const showScreen = (id) => {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      $(id).classList.add("active");
+    };
 
-    let voiceOut = true;
+    function bindGroup(containerId, key, attr) {
+      $(containerId).addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        $(containerId).querySelectorAll("button").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        state[key] = key === "seconds" ? Number(btn.dataset[attr]) : btn.dataset[attr];
+        if (key === "scenario") {
+          $("customBox").classList.toggle("open", state.scenario === "Personalizado");
+        }
+      });
+    }
 
-    function addMsg(text, role) {
-      const div = document.createElement("div");
-      div.className = `msg ${role === "user" ? "user" : "bot"}`;
-      div.textContent = text;
-      chatEl.appendChild(div);
-      chatEl.scrollTop = chatEl.scrollHeight;
-      return div;
+    bindGroup("scenarios", "scenario", "scenario");
+    bindGroup("attitudes", "attitude", "attitude");
+    bindGroup("durations", "seconds", "seconds");
+    bindGroup("avatars", "avatar", "avatar");
+
+    function buildSystemPrompt() {
+      const esc = state.scenario === "Personalizado"
+        ? ($("customScenario").value.trim() || "Conversación libre")
+        : state.scenario;
+      return `Eres ${state.avatar} en un roleplay de "${esc}". Actitud: ${state.attitude}. Responde en español, natural, breve (1-2 frases), pensado para voz alta.`;
     }
 
     function speak(text) {
-      if (!voiceOut || !("speechSynthesis" in window) || !text) return;
+      if (!state.voiceEnabled || !("speechSynthesis" in window) || !text) return;
       speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "es-ES";
-      speechSynthesis.speak(utter);
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "es-ES";
+      u.onstart = () => $("avatarRing").classList.add("speaking");
+      u.onend = u.onerror = () => {
+        $("avatarRing").classList.remove("speaking");
+        $("turnBadge").textContent = "Tu turno";
+      };
+      $("turnBadge").textContent = "Hablando...";
+      speechSynthesis.speak(u);
     }
 
-    async function sendMessage() {
-      const message = inputEl.value.trim();
-      if (!message) return;
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
 
-      inputEl.value = "";
-      addMsg(message, "user");
-      const botBubble = addMsg("Pensando...", "bot");
-      statusEl.textContent = "";
-
+    async function callChat(message, isOpening = false) {
+      $("turnBadge").textContent = "Pensando...";
       try {
-        const res = await fetch(CONFIG.API_URL, {
+        const res = await fetch(API_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            message,
-            history,
-            systemPrompt: CONFIG.SYSTEM_PROMPT
+            message: isOpening ? "Inicia la escena con tu primera frase breve." : message,
+            history: state.history,
+            systemPrompt: buildSystemPrompt()
           })
         });
-        const data = await res.json();
+        const raw = await res.text();
+        let data = {};
+        try { data = raw ? JSON.parse(raw) : {}; } catch { data = { error: raw }; }
         const reply = data.reply || data.error || "Sin respuesta";
-
-        history.push(
-          { role: "user", content: message },
-          { role: "assistant", content: reply }
-        );
-        botBubble.textContent = reply;
-
+        if (!isOpening) state.history.push({ role: "user", content: message });
+        state.history.push({ role: "assistant", content: reply });
+        $("promptText").textContent = reply;
+        $("turnBadge").textContent = "Tu turno";
         if (data.reply) speak(reply);
       } catch (err) {
-        botBubble.textContent = "Error de conexión";
-        statusEl.textContent = err.message;
+        $("turnBadge").textContent = "Error";
+        $("hintText").textContent = err.message;
       }
     }
 
-    document.getElementById("send").onclick = sendMessage;
-    inputEl.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-      }
+    $("startBtn").onclick = () => {
+      state.history = [];
+      state.remaining = state.seconds;
+      $("timer").textContent = formatTime(state.remaining);
+      const esc = state.scenario === "Personalizado"
+        ? ($("customScenario").value.trim() || "Personalizado")
+        : state.scenario;
+      $("sessionTitle").textContent = esc;
+      $("sessionMeta").textContent = `${state.attitude} · ${state.avatar}`;
+      $("promptText").textContent = "";
+      $("hintText").textContent = "Toca el micrófono o escribe";
+      showScreen("sessionScreen");
+
+      clearInterval(state.timerId);
+      state.timerId = setInterval(() => {
+        state.remaining -= 1;
+        $("timer").textContent = formatTime(Math.max(0, state.remaining));
+        if (state.remaining <= 0) $("endBtn").click();
+      }, 1000);
+
+      callChat("", true);
+    };
+
+    $("toggleKeyboardBtn").onclick = () => $("composer").classList.toggle("open");
+    $("muteBtn").onclick = () => {
+      state.voiceEnabled = !state.voiceEnabled;
+      $("muteBtn").textContent = state.voiceEnabled ? "🔊" : "🔇";
+      if (!state.voiceEnabled && "speechSynthesis" in window) speechSynthesis.cancel();
+    };
+
+    const sendUserTurn = (text) => {
+      const clean = text.trim();
+      if (!clean) return;
+      $("textInput").value = "";
+      $("hintText").textContent = `Tú: "${clean}"`;
+      callChat(clean, false);
+    };
+
+    $("sendTextBtn").onclick = () => sendUserTurn($("textInput").value);
+    $("textInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendUserTurn($("textInput").value);
     });
-
-    voiceOutBtn.onclick = () => {
-      voiceOut = !voiceOut;
-      voiceOutBtn.classList.toggle("active", voiceOut);
-      if (!voiceOut && "speechSynthesis" in window) speechSynthesis.cancel();
-    };
-
-    document.getElementById("clearBtn").onclick = () => {
-      history.length = 0;
-      chatEl.innerHTML = "";
-      statusEl.textContent = "";
-    };
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       const rec = new SpeechRecognition();
       rec.lang = "es-ES";
-      rec.interimResults = false;
-
-      micBtn.onclick = () => {
-        statusEl.textContent = "Escuchando...";
-        micBtn.classList.add("active");
+      $("micBtn").onclick = () => {
+        if ("speechSynthesis" in window) speechSynthesis.cancel();
+        $("avatarRing").classList.add("listening");
+        $("micBtn").classList.add("active");
+        $("turnBadge").textContent = "Escuchando...";
         rec.start();
       };
-      rec.onresult = (e) => {
-        inputEl.value = e.results[0][0].transcript;
-        sendMessage();
-      };
+      rec.onresult = (e) => sendUserTurn(e.results[0][0].transcript);
       rec.onerror = () => {
-        statusEl.textContent = "No se pudo escuchar (revisa permisos del micrófono).";
+        $("hintText").textContent = "Micrófono bloqueado o sin audio. Usa el teclado.";
       };
       rec.onend = () => {
-        micBtn.classList.remove("active");
+        $("avatarRing").classList.remove("listening");
+        $("micBtn").classList.remove("active");
       };
-    } else {
-      micBtn.style.display = "none";
     }
+
+    $("endBtn").onclick = async () => {
+      clearInterval(state.timerId);
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      showScreen("feedbackScreen");
+      $("feedbackBox").textContent = "Analizando tu conversación...";
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: "Dame un feedback breve (3 puntos: qué hice bien, qué mejorar y una frase alternativa).",
+            history: state.history,
+            systemPrompt: "Eres un coach de comunicación directo y claro."
+          })
+        });
+        const data = await res.json();
+        $("feedbackBox").textContent = data.reply || data.error || "Sin feedback.";
+      } catch (err) {
+        $("feedbackBox").textContent = "No se pudo generar el feedback: " + err.message;
+      }
+    };
+
+    $("backMenuBtn").onclick = () => showScreen("menuScreen");
   </script>
 </body>
 </html>
