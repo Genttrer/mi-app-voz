@@ -309,6 +309,7 @@
       strikes: 0,
       mood: "neutral",
       speaking: false,
+      listening: false,
       blinking: false,
       ending: false,
       appearance: null
@@ -467,4 +468,4 @@
 
     setInterval(() => {
       if (!$("sessionScreen").classList.contains("active") || state.mood === "laugh") return;
-      state.blinking = tru
+  
