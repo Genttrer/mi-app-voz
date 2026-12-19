@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mi App Voz</title>
+</head>
+<body>
+  <textarea id="msg" rows="3" placeholder="Escribe aquí..."></textarea>
+  <button id="send">Enviar</button>
+  <pre id="out"></pre>
+
+  <script>
+    const CONFIG = {
+      API_URL: "https://mi-app-voz.vercel.app/api/chat",
+      SYSTEM_PROMPT: "Responde breve, directo y sin exceso de cortesía."
+    };
+
+    const history = [];
+    document.getElementById("send").onclick = async () => {
+      const input = document.getElementById("msg");
+      const out = document.getElementById("out");
+      const message = input.value.trim();
+      if (!message) return;
+
+      out.textContent = "Pensando...";
+      const res = await fetch(CONFIG.API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, history, systemPrompt: CONFIG.SYSTEM_PROMPT })
+      });
+      const data = await res.json();
+      const reply = data.reply || data.error || "Sin respuesta";
+      history.push({ role: "user", content: message }, { role: "assistant", content: reply });
+      out.textContent = reply;
+      input.value = "";
+    };
+  </script>
+</body>
+</html>
